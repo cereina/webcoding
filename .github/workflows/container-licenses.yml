@@ -8,6 +8,7 @@ on:
       - Dockerfile
       - scripts/inventory-container.py
       - scripts/inventory-dockerfile.py
+      - tests/test_container_inventory.py
       - .github/workflows/container-licenses.yml
   push:
     branches: [main]
@@ -15,6 +16,7 @@ on:
       - Dockerfile
       - scripts/inventory-container.py
       - scripts/inventory-dockerfile.py
+      - tests/test_container_inventory.py
       - .github/workflows/container-licenses.yml
   schedule:
     - cron: '43 9 * * 1'
@@ -28,11 +30,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+      - name: Test registry downloads
+        run: python3 -m unittest discover -s tests -p "test_container_inventory.py" -v
       - name: Inventory current Linux amd64 base images without running them
         run: python3 scripts/inventory-dockerfile.py
       - name: Retain package metadata and packaged notices for review
-        if: always()
-        uses: actions/upload-artifact@v4
+        if: success() || (failure() && hashFiles('artifacts/container-licenses/*.json') != '')
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: container-license-inventory
           path: artifacts/container-licenses/*.json
