@@ -14,6 +14,25 @@ import tarfile
 import urllib.request
 
 
+def fetch_registry(repository, token, kind, digest):
+    accept = ('application/octet-stream' if kind == 'blobs' else ', '.join([
+        'application/vnd.oci.image.index.v1+json',
+        'application/vnd.oci.image.manifest.v1+json',
+        'application/vnd.docker.distribution.manifest.list.v2+json',
+        'application/vnd.docker.distribution.manifest.v2+json']))
+    request = urllib.request.Request(
+        'https://registry-1.docker.io/v2/' + repository + '/' + kind + '/' + digest,
+        headers={'Accept': accept})
+    # Blob redirects use signed storage URLs. Forwarding the registry bearer
+    # token adds a second authentication mechanism and can cause HTTP 400.
+    request.add_unredirected_header('Authorization', 'Bearer ' + token)
+    with urllib.request.urlopen(request, timeout=60) as response:
+        data = response.read()
+    if digest.startswith('sha256:') and 'sha256:' + hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError('Digest mismatch: ' + digest)
+    return data
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repository', default='library/nginx')
@@ -33,18 +52,7 @@ def main():
         token = json.load(response)['token']
 
     def fetch(kind, digest):
-        request = urllib.request.Request(
-            'https://registry-1.docker.io/v2/' + args.repository + '/' + kind + '/' + digest,
-            headers={'Authorization': 'Bearer ' + token,
-                     'Accept': ', '.join(['application/vnd.oci.image.index.v1+json',
-                                         'application/vnd.oci.image.manifest.v1+json',
-                                         'application/vnd.docker.distribution.manifest.list.v2+json',
-                                         'application/vnd.docker.distribution.manifest.v2+json'])})
-        with urllib.request.urlopen(request, timeout=60) as response:
-            data = response.read()
-        if digest.startswith('sha256:') and 'sha256:' + hashlib.sha256(data).hexdigest() != digest:
-            raise ValueError('Digest mismatch: ' + digest)
-        return data
+        return fetch_registry(args.repository, token, kind, digest)
 
     manifest_bytes = fetch('manifests', args.digest or args.tag)
     resolved_digest = 'sha256:' + hashlib.sha256(manifest_bytes).hexdigest()
