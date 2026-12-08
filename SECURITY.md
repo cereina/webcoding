@@ -53,7 +53,7 @@ For an organizational deployment, protect `main` so changes require a pull reque
 
 ## Regression testing
 
-Security-focused tests for sanitization, DOCX archive limits, and WET-BOEW footnote conversion are blocking CI checks. The complete historical regression suite also runs on every CI execution; any older unrelated failures remain visible while they are addressed separately rather than weakening the security gate.
+Security-focused tests for sanitization, DOCX archive limits, and WET-BOEW footnote conversion are blocking CI checks. The complete regression suite also blocks CI on every execution, so test failures must be fixed before merging.
 
 ## Reporting
 

@@ -109,7 +109,7 @@ test('nests H2 under its H1 list item and every deeper heading under its parent'
 });
 test('omitted parents and skipped levels never nest under unrelated earlier siblings', () => {
  const draft = createTocDraft('<h1>Title</h1><h2>First</h2><h3>Detail</h3><h2>Omitted</h2><h4>Promoted</h4><h1>Next</h1><h2>Last</h2>');
- draft.headings.find(h=>h.text==='Omitted').selected=false;
+ draft.headings.forEach(heading => { heading.selected = !['Title', 'Omitted'].includes(heading.text); });
  const doc=parse(renderToc(draft,'en'));
  assert.deepEqual([...doc.querySelectorAll('nav > ul > li > a')].map(a=>a.textContent),['First','Promoted','Next']);
  assert.equal(doc.querySelector('nav > ul > li:first-child > ul > li > a').textContent,'Detail');
@@ -146,6 +146,34 @@ test('missing heading levels are not exposed and dependency follows available le
  assert.equal(isTocLevelEnabled(draft,4),true);
  setTocLevel(draft,2,false);
  assert.equal(isTocLevelEnabled(draft,4),false);
+});
+
+test('reopening keeps selected children when every parent heading was unchecked', () => {
+ const draft = createTocDraft('<h2>Group</h2><h3>Included</h3><h3>Excluded</h3>');
+ setTocLevel(draft, 3, true);
+ draft.headings.find(heading => heading.text === 'Group').selected = false;
+ draft.headings.find(heading => heading.text === 'Excluded').selected = false;
+
+ const reopened = createTocDraft(applyToc(draft, 'en'));
+ assert.deepEqual(reopened.headings.filter(heading => heading.selected).map(heading => heading.text), ['Included']);
+ assert.deepEqual([...reopened.selectedLevels], [2, 3]);
+ assert.equal(isTocLevelEnabled(reopened, 3), true);
+ assert.deepEqual(links(parse(applyToc(reopened, 'fr'))).map(link => link.textContent), ['Included']);
+
+ setTocLevel(reopened, 2, false);
+ assert.equal(reopened.headings.some(heading => heading.selected), false);
+ assert.equal(isTocLevelEnabled(reopened, 3), false);
+});
+
+test('reopening selected headings after skipped levels enables their available prerequisites', () => {
+ const draft = createTocDraft('<h2>Group</h2><h4>Detail</h4>');
+ setTocLevel(draft, 4, true);
+ draft.headings[0].selected = false;
+
+ const reopened = createTocDraft(applyToc(draft, 'en'));
+ assert.deepEqual(reopened.availableLevels, [2, 4]);
+ assert.deepEqual([...reopened.selectedLevels], [2, 4]);
+ assert.deepEqual(reopened.headings.filter(heading => heading.selected).map(heading => heading.text), ['Detail']);
 });
 
 test('TOC uses the canonical Word bookmark ID after import normalization', async () => {
