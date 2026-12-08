@@ -78,15 +78,19 @@ export function createTocDraft(source: string): TocDraft {
   const availableLevels = [...new Set(headings.map(heading => heading.level).filter(level => level >= 2 && level <= 6))].sort((a,b)=>a-b);
   const selectedLevels = new Set<number>();
   if (existing.length) {
-    for (const level of availableLevels) if (headings.some(heading => heading.level === level && heading.selected)) selectedLevels.add(level);
-    for (let i = 1; i < availableLevels.length; i++) {
-      const previousLevel = availableLevels[i - 1]!, level = availableLevels[i]!;
-      if (!selectedLevels.has(previousLevel)) selectedLevels.delete(level);
-    }
+    const deepestSelectedLevel = headings.reduce((deepest, heading) =>
+      heading.selected && heading.level >= 2 ? Math.max(deepest, heading.level) : deepest, 0);
+    // A deeper level can contain selected headings even when every heading at
+    // a shallower level was individually unchecked. Enable its prerequisites
+    // without changing the selections restored from the existing links.
+    for (const level of availableLevels) if (level <= deepestSelectedLevel) selectedLevels.add(level);
+    headings.forEach(heading => { heading.selected = heading.level >= 2 && heading.selected; });
   } else if (availableLevels.length) {
     selectedLevels.add(availableLevels[0]!);
+    headings.forEach(heading => { heading.selected = selectedLevels.has(heading.level); });
+  } else {
+    headings.forEach(heading => { heading.selected = false; });
   }
-  headings.forEach(heading => { heading.selected = heading.level >= 2 && selectedLevels.has(heading.level); });
   return { source, headings, availableLevels, selectedLevels, placement: existing.length ? 'Replace the existing table of contents' : first ? 'After the opening heading' : 'At the top of the document' };
 }
 

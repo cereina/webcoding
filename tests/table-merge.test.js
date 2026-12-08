@@ -23,10 +23,14 @@ test('merges a rectangular selection in one action',()=>{
  assert.equal(t.rows[1].cells.length,1);
 });
 test('configurable split keeps content in top-left cell',()=>{
- const t=table(); mergeNeighbour(t,0,0,'right'); mergeNeighbour(t,0,0,'down');
+ const t=table(); mergeNeighbour(t,0,0,'right'); mergeNeighbour(t,1,0,'right'); mergeNeighbour(t,0,0,'down');
+ const content=t.rows[0].cells[0].innerHTML;
  splitCell(t,0,0,2,2);
- assert.equal(t.rows[0].cells[0].textContent.includes('A'),true);
+ assert.equal(t.rows[0].cells[0].innerHTML,content);
  assert.equal(t.rows[0].cells[1].textContent,'');
  assert.equal(t.rows[1].cells[0].textContent,'');
  assert.equal(t.rows[1].cells[1].textContent,'');
+ assert.equal(t.rows[0].cells[2].textContent,'C');
+ assert.equal(t.rows[1].cells[2].textContent,'F');
+ assert.ok(tableGrid(t).grid.every(row=>row.length===3));
 });

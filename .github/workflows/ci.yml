@@ -34,6 +34,5 @@ jobs:
         run: npm run security:audit
       - name: Show security-sensitive dependency versions
         run: npm ls dompurify source-map-js mammoth argparse sprintf-js monaco-editor --all
-      - name: Run complete legacy regression suite
-        continue-on-error: true
+      - name: Run complete regression suite
         run: npm test
