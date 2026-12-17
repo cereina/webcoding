@@ -19,7 +19,7 @@
     "mammoth": "^1.9.1",
     "monaco-editor": "^0.56.0",
     "parse5": "^8.0.1",
-    "vite": "^7.3.7"
+    "vite": "^7.3.8"
   },
   "devDependencies": {
     "@types/node": "^22.20.3",
