@@ -6,7 +6,7 @@ import { selectPackages, verifyIntegrity, validateArchive } from '../scripts/ins
 test('container selection retains exact reviewed packages and native musl binaries', () => {
   const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
   const entries = selectPackages(lock);
-  assert.equal(entries.length, 87);
+  assert.equal(entries.length, 90);
   assert(!entries.some(([key]) => /lzma|win32|darwin|linux-x64-gnu/.test(key)));
   assert(entries.some(([key]) => key === 'node_modules/@rollup/rollup-linux-x64-musl'));
   for (const [key, pkg] of entries) assert.equal(pkg.version, lock.packages[key].version);
